@@ -23,7 +23,7 @@ const TABS: { v: View; label: string; icon: string }[] = [
   { v: 'insights', label: 'Insights', icon: 'chart' },
 ];
 const MORE_META: Record<string, { label: string; icon: string }> = {
-  planned: { label: 'Planned', icon: 'calendar' }, habits: { label: 'Habits', icon: 'diamond' }, quests: { label: 'Quests', icon: 'flag' }, profile: { label: 'Profile', icon: 'hex' },
+  planned: { label: 'Planned', icon: 'calendar' }, habits: { label: 'Habits', icon: 'diamond' }, weight: { label: 'Weight', icon: 'scale' }, quests: { label: 'Quests', icon: 'flag' }, profile: { label: 'Profile', icon: 'hex' },
 };
 
 /** Your level as a ring: XP to the next level fills it, the level number sits inside. */
@@ -133,6 +133,7 @@ export function QuickActions() {
     { label: 'Expense', icon: 'wallet', tone: 'var(--warn)', run: () => setUI({ logSheet: { kind: 'out' } }) },
     { label: 'Income', icon: 'download', tone: 'var(--in)', run: () => setUI({ logSheet: { kind: 'in' } }) },
     { label: 'Task', icon: 'check', tone: 'var(--int)', run: () => setUI({ quickAdd: true }) },
+    { label: 'Weight', icon: 'scale', tone: 'var(--dis)', run: () => setUI({ weightSheet: { kind: 'log' } }) },
   ];
   return (
     <AnimatePresence>

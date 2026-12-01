@@ -32,6 +32,7 @@ export function revertTo(before: AppState, after: AppState, now: Date): AppState
     tasks: before.tasks,
     money: { ...after.money, entries: before.money.entries, goals: before.money.goals, deposits: before.money.deposits },
     business: { ...after.business, items: before.business.items, expenses: before.business.expenses, income: before.business.income, moves: before.business.moves },
+    weight: { ...after.weight, entries: before.weight.entries },
     focus: before.focus,
     focusLog: before.focusLog,
     myDayCleared: after.myDayCleared,

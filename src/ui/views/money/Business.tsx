@@ -328,7 +328,7 @@ function PlatformBars({ rows }: { rows: { platform: string; count: number; sales
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   // While closing, never block clicks, even if the exit animation lingers.
   const present = useIsPresent();
   const ref = useRef<HTMLDivElement>(null);

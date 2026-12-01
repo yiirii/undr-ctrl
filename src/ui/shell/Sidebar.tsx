@@ -16,6 +16,7 @@ const PAGE_META: Record<string, { label: string; icon: string }> = {
   myday: { label: 'My Day', icon: 'sun' },
   planned: { label: 'Planned', icon: 'calendar' },
   habits: { label: 'Habits', icon: 'diamond' },
+  weight: { label: 'Weight', icon: 'scale' },
   money: { label: 'Money', icon: 'wallet' },
   insights: { label: 'Insights', icon: 'chart' },
   quests: { label: 'Quests', icon: 'flag' },

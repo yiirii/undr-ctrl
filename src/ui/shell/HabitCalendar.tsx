@@ -30,10 +30,9 @@ export function HabitCalendar({ t, color }: { t: Task; color: string }) {
   return (
     <div className="hcal" style={{ ['--c' as string]: color }}>
       <div className="hcal-stats">
-        <div><b>{st.current}</b><span>Streak</span></div>
-        <div><b>{st.longest}</b><span>Best</span></div>
-        <div><b>{Math.round(st.rate * 100)}%</b><span>Done</span></div>
-        <div><b>{st.total}</b><span>Total</span></div>
+        <span><b>{st.current}</b> day streak</span><i />
+        <span>best <b>{st.longest}</b></span><i />
+        <span><b>{Math.round(st.rate * 100)}%</b> done</span>
       </div>
       <div className="hcal-head">
         <button className="icon-btn" aria-label="Previous month" disabled={!canBack} onClick={() => step(-1)}><Icon name="left" size={16} /></button>
@@ -52,7 +51,7 @@ export function HabitCalendar({ t, color }: { t: Task; color: string }) {
             {m.days.map((d, i) => (
               <button key={d.day} className={`hcal-day ${d.state} ${picked === d.day ? 'picked' : ''}`} style={{ ['--i' as string]: i }}
                 aria-label={`${d.day}: ${LABEL[d.state]}`} onClick={() => setPicked(picked === d.day ? null : d.day)}>
-                {d.state === 'off' ? <i /> : dayOfMonth(d.day)}
+                <span>{dayOfMonth(d.day)}</span>
               </button>
             ))}
             {Array.from({ length: m.trail }, (_, i) => <span key={`t${i}`} />)}

@@ -52,7 +52,7 @@ function General() {
   const set = useStore((x) => x.setSettings);
   const patch = useStore((x) => x.patch);
   const p = useProgress();
-  const PAGE_LABEL: Record<string, string> = { myday: 'My Day', planned: 'Planned', habits: 'Habits', money: 'Money', quests: 'Quests', profile: 'Profile' };
+  const PAGE_LABEL: Record<string, string> = { myday: 'My Day', planned: 'Planned', habits: 'Habits', weight: 'Weight', money: 'Money', insights: 'Insights', quests: 'Quests', profile: 'Profile' };
   return (
     <div className="stack" style={{ maxWidth: 760 }}>
       <div className="mcard stack">
@@ -161,7 +161,7 @@ function AppearanceTab() {
             <div className="stack" style={{ gap: 4, width: 260 }}>
               {s.settings.navOrder.map((k, i) => (
                 <div key={k} className="row" style={{ gap: 6, background: 'var(--bg2)', borderRadius: 8, padding: '4px 8px' }}>
-                  <span className="grow" style={{ fontWeight: 600, fontSize: '.85rem', opacity: s.settings.hiddenPages.includes(k) ? 0.4 : 1 }}>{({ myday: 'My Day', planned: 'Planned', habits: 'Habits', money: 'Money', quests: 'Quests', profile: 'Profile' } as Record<string, string>)[k]}</span>
+                  <span className="grow" style={{ fontWeight: 600, fontSize: '.85rem', opacity: s.settings.hiddenPages.includes(k) ? 0.4 : 1 }}>{({ myday: 'My Day', planned: 'Planned', habits: 'Habits', weight: 'Weight', money: 'Money', insights: 'Insights', quests: 'Quests', profile: 'Profile' } as Record<string, string>)[k]}</span>
                   <button className="icon-btn" disabled={i === 0} onClick={() => { const o = [...s.settings.navOrder]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setS({ navOrder: o }); }}><Icon name="up" size={14} /></button>
                   <button className="icon-btn" disabled={i === s.settings.navOrder.length - 1} onClick={() => { const o = [...s.settings.navOrder]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setS({ navOrder: o }); }}><Icon name="down" size={14} /></button>
                   <Toggle on={!s.settings.hiddenPages.includes(k)} set={(v) => setS({ hiddenPages: v ? s.settings.hiddenPages.filter((x) => x !== k) : [...s.settings.hiddenPages, k] })} />

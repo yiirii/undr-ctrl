@@ -31,6 +31,7 @@ interface UI {
   recapMonth: string | null;
   moneyTab?: 'personal' | 'business'; // remembered while the app is open
   bizSheet?: BizSheet;
+  weightSheet?: import('../ui/views/Weight').WeightSheetState;
   moreOpen?: boolean; // phone: the More sheet
   quickActions?: boolean; // phone: the + sheet
   undo?: { id: number; label: string } | null; // the "Undo" toast for the last action

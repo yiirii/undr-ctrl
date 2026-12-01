@@ -937,3 +937,30 @@ Chloe doesn't want "shine"; she wants it more minimalist. Removed:
 - the light top edges on buttons and cards, and the cards' shadow ledge
 
 Kept, because they're motion and feel rather than shine: the keycap press (buttons sink by their solid lip and spring back), the jelly squash on ticks, the pop when XP lands, and the empty-checkbox well. Colours stay flat.
+
+## Rev 26: Weight tracking + quieter habit calendar (2026-12-01, version 1.8.0)
+
+**Chloe's choices (weight):** weight only, in kg; daily weigh-ins; a goal weight and date. The hero is a trend line chart, and the headline is the smoothed trend, never one day's change. Encouragement: milestones, pace and arrival date, XP, and a weigh-in streak. It has its own page plus a quick log in the + sheet. Weighing in earns Discipline XP. Numbers are always visible.
+
+- **Data:** `weight.entries` holds at most one per day, with id = the day. `weight.goal` is `{ startKg, startDay, goalKg, goalDay }`. Both sync: the entries as collection `weighins`, the goal as singleton `weightGoal`. Undo restores the entries.
+- **Trend** (`core/weight.ts`): each day moves 10% of the way toward that day's weight (an exponential moving average, after The Hacker's Diet). A gap of g days moves 1 − 0.9^g of the way.
+- **Weekly rate:** a least-squares fit through the raw weigh-ins of the last 21 days (at least 5 days apart). This has no lag and still averages out water-weight noise.
+- **Arrival date:** where that rate meets the goal. **Plan line:** straight from start to goal date. **Progress:** (start − trend) / (start − goal).
+- **XP:** +5 Discipline for weighing in today (once a day; deleting the weigh-in reverses it). +25 Discipline once for each whole kilo of trend lost from the start, shown as a "N kg down" toast. Gaining weight never takes XP away. Back-filled days give no weigh-in XP, but they can count toward a milestone.
+- **Page** (Weight, after Habits in the sidebar and in the phone's "You" sheet):
+  - big trend number, with "N kg down since …"
+  - chart: faint dots for weigh-ins, a green trend line that draws itself in, a dashed plan line, and a goal line (or "↓ goal" at the edge when it's out of range). 1M / 3M / All. Touch or hover reads a day.
+  - tiles: this week, pace, weigh-in streak
+  - goal card: progress bar and a sentence about pace, always gentle ("a little after your target, but heading the right way")
+  - milestone dots (one per kilo up to the goal), with "next: N kg down · x kg to go"
+  - weigh-ins list: tap to edit, delete with undo
+- **Log sheet:** big number with −/+ 0.1, prefilled with the last weight; Today / Yesterday / date picker. **Goal sheet:** shows the weekly pace the goal needs, and gently notes when it's above 1 kg a week.
+- **+ sheet:** Weight added. The grid is now 3 + 2 + 2 (shop / money / you).
+
+**Habit calendar, minimal (Chloe: "a LOT more minimalistic and aesthetic"):**
+- No boxes or squares: small numbers, with a small dot in the habit's colour under each done day.
+- Missed days are just dimmer numbers, off days dimmer still, and today is bold.
+- Stats are one quiet line: "N day streak · best N · N% done".
+- The calendar sits flat in the panel, with no card around it.
+
+**Test fix:** the demo data now marks last month's recap as seen, so the recap no longer covers the screen in tests during the first days of a month.

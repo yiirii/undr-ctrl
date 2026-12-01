@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar';
 import { TaskDetail } from './TaskDetail';
 import { QuickAdd } from './QuickAdd';
 import { MyDay, Planned, ListView, Habits } from '../views/Todo';
+import { Weight, WeightSheets } from '../views/Weight';
 import { Money, MoneyOverlays } from '../views/Money';
 import { Focus, FocusTicker } from '../views/Focus';
 import { Onboarding } from '../views/Onboarding';
@@ -39,6 +40,7 @@ function pageFor(view: string) {
   if (view === 'myday') return <MyDay />;
   if (view === 'planned') return <Planned />;
   if (view === 'habits') return <Habits />;
+  if (view === 'weight') return <Weight />;
   if (view === 'money') return <Money />;
   if (view === 'insights') return <Insights />;
   if (view === 'quests') return <Quests />;
@@ -172,6 +174,7 @@ export function App() {
       {ui.quickAdd && <QuickAdd />}
       <MoneyOverlays />
       <BizSheets />
+      <WeightSheets />
       {phone && <><PhoneNav /><QuickActions /><MoreSheet /></>}
       <FocusTicker />
       <Reminders />

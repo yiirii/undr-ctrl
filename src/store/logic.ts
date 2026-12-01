@@ -15,6 +15,7 @@ import { unlocksAt, unlocksForAchievement, type Unlock } from '../core/unlocks';
 import * as F from '../core/focus';
 import { wealthForSale, wealthForBizExpense, wealthForBuy, wealthForDeposit, wealthForBizIncome, itemProfit, bizMonth, type BizItem } from '../core/business';
 import { buildFacts, inMyDay, statUsage, taskStat } from './facts';
+import { weightStats, type WeightGoal } from '../core/weight';
 
 export type Moment =
   | { type: 'taskCompleted'; xp: number; stat: Stat | null; taskId: string }
@@ -252,6 +253,37 @@ export function logMoney(s: AppState, n: NewMoney, now: Date): Result {
   if (n.kind === 'out') e.categoryId = n.categoryId ?? 'other'; else e.sourceId = n.sourceId ?? s.money.sources[0]?.id;
   const next = { ...s, money: { ...s.money, entries: [...s.money.entries, e] }, ledger: [...s.ledger, ...moneyLedger(s, e, now)] };
   return settle(s, next, now, []);
+}
+
+// ---------------- weight ----------------
+export const WEIGH_XP = 5; // Discipline, for weighing in today (once a day)
+export const WEIGHT_MILESTONE_XP = 25; // Discipline, each whole kilo of trend lost (once each)
+
+export function logWeight(s: AppState, w: { day: string; kg: number }, now: Date): Result {
+  const kg = Math.round(w.kg * 10) / 10;
+  if (!Number.isFinite(kg) || kg < 20 || kg > 400) return done(s);
+  const entries = [...s.weight.entries.filter((e) => e.day !== w.day), { id: w.day, day: w.day, kg }];
+  let ledger = s.ledger;
+  const at = iso(now), today = dayKey(now);
+  const moments: Moment[] = [];
+  if (w.day === today && !ledger.some((e) => e.ref === `weigh:${today}` && !e.reversed && e.source !== 'reverse')) ledger = [...ledger, entry('weighin', 'dis', WEIGH_XP, true, `weigh:${today}`, at)];
+  const st = weightStats(entries, s.weight.goal, today);
+  for (let n = 1; n <= st.milestones; n++) {
+    const ref = `weightMs:${n}`;
+    if (ledger.some((e) => e.ref === ref && !e.reversed && e.source !== 'reverse')) continue;
+    ledger = [...ledger, entry('weightMilestone', 'dis', WEIGHT_MILESTONE_XP, true, ref, at)];
+    moments.push({ type: 'xp', amount: WEIGHT_MILESTONE_XP, stat: 'dis', label: `${n} kg down` });
+  }
+  return settle(s, { ...s, weight: { ...s.weight, entries }, ledger }, now, moments);
+}
+
+export function deleteWeight(s: AppState, day: string, now: Date): Result {
+  return done({ ...s, weight: { ...s.weight, entries: s.weight.entries.filter((e) => e.day !== day) }, ledger: reverse(s.ledger, `weigh:${day}`, iso(now)) });
+}
+
+export function setWeightGoal(s: AppState, goal: WeightGoal | null): Result {
+  const { goal: _g, ...rest } = s.weight; void _g;
+  return done({ ...s, weight: goal ? { ...rest, goal } : rest });
 }
 
 // ---------------- business money (TnG) ----------------

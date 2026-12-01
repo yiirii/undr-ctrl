@@ -5,9 +5,10 @@ import type { FocusState } from '../core/focus';
 import { DEFAULT_PLATFORMS, migrateToCashFlow, type BizItem, type BizExpense, type BizIncome } from '../core/business';
 import { DEFAULT_APPEARANCE, type Appearance } from '../core/appearance';
 import { defaultCategories, defaultSources } from '../core/money';
+import type { WeighIn, WeightGoal } from '../core/weight';
 
-export type View = 'myday' | 'planned' | 'habits' | 'money' | 'insights' | 'quests' | 'profile' | 'settings' | 'focus' | `list:${string}`;
-export const NAV_PAGES = ['myday', 'planned', 'habits', 'money', 'insights', 'quests', 'profile'] as const;
+export type View = 'myday' | 'planned' | 'habits' | 'weight' | 'money' | 'insights' | 'quests' | 'profile' | 'settings' | 'focus' | `list:${string}`;
+export const NAV_PAGES = ['myday', 'planned', 'habits', 'weight', 'money', 'insights', 'quests', 'profile'] as const;
 
 export interface Settings {
   sound: 'soft' | 'glass' | 'wood' | 'chime';
@@ -41,6 +42,7 @@ export interface AppState {
   money: { categories: Category[]; sources: IncomeSource[]; entries: MoneyEntry[]; goals: Goal[]; deposits: Deposit[]; savingsTargetSen: number; setupDone: boolean; dismissedNudges: string[]; recapsSeen: string[] };
   business: { items: BizItem[]; expenses: BizExpense[]; income: BizIncome[]; platforms: string[]; name: string; moves: BizMove[]; wallet?: WalletAnchor };
   bizVersion?: number; // 2 = cash-flow Wealth
+  weight: { entries: WeighIn[]; goal?: WeightGoal };
   ledger: LedgerEntry[];
   quests: Quest[];
   questsCompleted: number;
@@ -79,6 +81,7 @@ export function initialState(name = ''): AppState {
     money: { categories: defaultCategories(), sources: defaultSources(), entries: [], goals: [], deposits: [], savingsTargetSen: 0, setupDone: false, dismissedNudges: [], recapsSeen: [] },
     business: { items: [], expenses: [], income: [], platforms: [...DEFAULT_PLATFORMS], name: 'Funko shop', moves: [] },
     bizVersion: 2,
+    weight: { entries: [] },
     ledger: [],
     quests: [],
     questsCompleted: 0,
@@ -109,6 +112,7 @@ export function migrate(raw: unknown): AppState {
     profile: { ...base.profile, ...(s.profile ?? {}) },
     money: { ...base.money, ...(s.money ?? {}) },
     business,
+    weight: { ...base.weight, ...(s.weight ?? {}) },
     focusSettings: { ...base.focusSettings, ...(s.focusSettings ?? {}) },
     music: { ...base.music, ...(s.music ?? {}) },
     appearance: { ...base.appearance, ...(s.appearance ?? {}) },

@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest';
 import { initialState, type AppState } from './state';
 import * as L from './logic';
 import { deriveProgress } from '../core/ledger';
+import { addDays } from '../core/dates';
 
 const NOW = new Date(2026, 10, 3, 10, 0); // Tue 3 Nov 2026 10:00 local
 const at = (d: number, h = 10) => new Date(2026, 10, d, h, 0);
@@ -174,5 +175,60 @@ describe('business money (TnG)', () => {
   });
   test('no balance until it is set', () => {
     expect(L.businessMoneyNow(fresh())).toBeNull();
+  });
+});
+
+describe('weight', () => {
+  const dis = (s: AppState) => deriveProgress(s.ledger).statXp.dis;
+  test("logging today's weight gives Discipline XP once a day; logging again replaces it without more XP", () => {
+    let s = fresh();
+    const x0 = dis(s);
+    s = L.logWeight(s, { day: '2026-11-03', kg: 80.4 }, NOW).state;
+    expect(s.weight.entries).toEqual([{ id: '2026-11-03', day: '2026-11-03', kg: 80.4 }]);
+    expect(dis(s)).toBe(x0 + L.WEIGH_XP);
+    s = L.logWeight(s, { day: '2026-11-03', kg: 80.1 }, NOW).state;
+    expect(s.weight.entries).toHaveLength(1);
+    expect(s.weight.entries[0].kg).toBe(80.1);
+    expect(dis(s)).toBe(x0 + L.WEIGH_XP);
+  });
+  test('back-filling a past day stores it but gives no XP; weird values are refused', () => {
+    let s = fresh();
+    const x0 = dis(s);
+    s = L.logWeight(s, { day: '2026-11-01', kg: 81 }, NOW).state;
+    expect(s.weight.entries).toHaveLength(1);
+    expect(dis(s)).toBe(x0);
+    expect(L.logWeight(s, { day: '2026-11-03', kg: 0 }, NOW).state).toBe(s);
+    expect(L.logWeight(s, { day: '2026-11-03', kg: NaN }, NOW).state).toBe(s);
+    expect(L.logWeight(s, { day: '2026-11-03', kg: 900 }, NOW).state).toBe(s);
+  });
+  test('deleting a weigh-in removes it and takes back its XP', () => {
+    let s = fresh();
+    const x0 = dis(s);
+    s = L.logWeight(s, { day: '2026-11-03', kg: 80 }, NOW).state;
+    s = L.deleteWeight(s, '2026-11-03', NOW).state;
+    expect(s.weight.entries).toHaveLength(0);
+    expect(dis(s)).toBe(x0);
+  });
+  test('each whole kilo lost (by trend, from the start weight) gives a one-time milestone bonus and a moment', () => {
+    let s = L.setWeightGoal(fresh(), { startKg: 80, startDay: '2026-10-01', goalKg: 70, goalDay: '2027-03-01' }).state;
+    // past days: no weigh-in XP, but milestones count whenever they're reached
+    for (let i = 0; i < 33; i++) s = L.logWeight(s, { day: addDays('2026-10-01', i), kg: 80 - i * 0.1 }, NOW).state;
+    const before = s.ledger.filter((e) => e.source === 'weightMilestone' && !e.reversed).length;
+    expect(before).toBeGreaterThanOrEqual(1);
+    const x0 = dis(s);
+    const r = L.logWeight(s, { day: '2026-11-03', kg: 70 }, NOW);
+    const after = r.state.ledger.filter((e) => e.source === 'weightMilestone' && !e.reversed).length;
+    expect(after).toBeGreaterThan(before);
+    expect(dis(r.state)).toBe(x0 + L.WEIGH_XP + (after - before) * L.WEIGHT_MILESTONE_XP);
+    expect(r.moments.some((m) => m.type === 'xp' && /kg down/.test(m.label))).toBe(true);
+    // logging again doesn't award the same milestones again
+    const again = L.logWeight(r.state, { day: '2026-11-03', kg: 70 }, NOW).state;
+    expect(again.ledger.filter((e) => e.source === 'weightMilestone' && !e.reversed)).toHaveLength(after);
+  });
+  test('goal is stored and replaced', () => {
+    const g = { startKg: 80, startDay: '2026-11-01', goalKg: 72, goalDay: '2027-03-01' };
+    const s = L.setWeightGoal(fresh(), g).state;
+    expect(s.weight.goal).toEqual(g);
+    expect(L.setWeightGoal(s, null).state.weight.goal).toBeUndefined();
   });
 });

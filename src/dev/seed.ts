@@ -97,6 +97,20 @@ export function seedDemo(kind: string): AppState {
   s = L.completeTask(s, read, at(today, 8)).state;
   s = L.logMoney(s, { kind: 'out', sen: 1250, categoryId: 'food', note: 'Nasi lemak', date: today }, at(today, 9)).state;
   s.focusLog.push({ taskId: done2, day: today, minutes: 25, completed: true });
+  // weight: ~7 weeks of mostly-daily weigh-ins, losing ~0.5 kg a week with water-weight noise
+  {
+    const start = addDays(today, -48);
+    s = L.setWeightGoal(s, { startKg: 78.6, startDay: start, goalKg: 70, goalDay: addDays(today, 100) }).state;
+    let r = 7;
+    for (let i = 0; i <= 48; i++) {
+      r = (r * 9301 + 49297) % 233280;
+      if (i % 9 === 4) continue; // a missed day here and there
+      const noise = (r / 233280 - 0.5) * 1.1 + (i % 7 === 6 ? 0.35 : 0);
+      s = L.logWeight(s, { day: addDays(start, i), kg: 78.6 - i * 0.075 + noise }, at(addDays(start, i), 7)).state;
+    }
+  }
+  // last month's recap counts as seen, so it doesn't pop up over the demo in the first days of a month
+  { const pm = addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7); if (!s.money.recapsSeen.includes(pm)) s.money.recapsSeen.push(pm); }
   if (kind === 'levelup') {
     const p = s.ledger.filter((e) => e.lifetime).reduce((n, e) => n + e.amount, 0);
     let L2 = 1; while (50 * (L2 + 1) * L2 <= p) L2++;

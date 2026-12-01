@@ -535,14 +535,38 @@ test('habit calendar: opening a habit shows its month with done days and stats; 
   await open(page, 'reset=1&seed=demo&view=habits');
   await page.locator('.habit-card').first().click();
   await expect(page.locator('.hcal')).toBeVisible();
-  await expect(page.locator('.hcal-stats')).toContainText('Streak');
+  await expect(page.locator('.hcal-stats')).toContainText('streak');
+  const month = await page.locator('.hcal-month').innerText();
+  await page.click('.hcal button[aria-label="Previous month"]');
+  await expect(page.locator('.hcal-month')).not.toHaveText(month);
+  // the demo has a month of history, so the previous month always has done days
   const done = page.locator('.hcal-day.done');
   expect(await done.count()).toBeGreaterThan(0);
   await done.first().click();
   await expect(page.locator('.hcal-note')).toContainText('Done');
-  const month = await page.locator('.hcal-month').innerText();
-  await page.click('.hcal button[aria-label="Previous month"]');
-  await expect(page.locator('.hcal-month')).not.toHaveText(month);
+});
+
+test('weight: first weigh-in from empty, set a goal, then the trend, pace and history show; deleting can be undone', async ({ page }) => {
+  await open(page, 'reset=1&view=weight');
+  await page.evaluate(() => { const st = (window as any).__lofi.getState(); st.patch((s: any) => ({ ...s, profile: { ...s.profile, onboarded: true } })); st.setUI({ recapMonth: null }); });
+  await page.click('.w-empty .btn.primary');
+  await page.fill('.w-input-n input', '80.4');
+  await page.click('.sheet .btn.primary.lg');
+  await expect(page.locator('.w-big')).toContainText('80.4');
+  const state = () => page.evaluate(() => (window as any).__lofi.getState().s.weight);
+  expect((await state()).entries).toHaveLength(1);
+  // goal
+  await page.click('.ph-actions .btn.ghost');
+  await page.locator('.w-goal-form input').nth(2).fill('72');
+  await expect(page.locator('.w-goal-hint')).toContainText('kg a week');
+  await page.click('.sheet .btn.primary.lg');
+  await expect(page.locator('.w-goal')).toContainText('72.0 kg');
+  expect((await state()).goal.goalKg).toBe(72);
+  // history + undoable delete
+  await page.locator('.w-hist-row .icon-btn').first().click();
+  await expect(page.locator('.w-empty')).toBeVisible();
+  await page.click('.undo-btn');
+  await expect(page.locator('.w-big')).toContainText('80.4');
 });
 
 test('custom dropdowns: pick with the mouse, the keyboard, and close with Esc without closing the panel', async ({ page }) => {
