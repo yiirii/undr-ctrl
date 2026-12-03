@@ -112,10 +112,27 @@ export function toggleMyDay(s: AppState, id: string, now: Date): Result {
   return done({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, myDay: t.myDay === today ? undefined : today } : t)) });
 }
 
-export function completeTask(s: AppState, id: string, now: Date): Result {
+/** How far back a forgotten habit day can be filled in. */
+export const BACKFILL_DAYS = 7;
+const canBackfill = (t: Task, day: string, today: string) => day <= today && day >= addDays(today, -BACKFILL_DAYS) && day >= (t.anchor ?? day);
+
+/** Complete a task, or a habit for today. For a habit, `day` fills in a forgotten day (up to 7 days back) with the XP it would have earned then. */
+export function completeTask(s: AppState, id: string, now: Date, day?: string): Result {
   const t = s.tasks.find((x) => x.id === id);
   if (!t) return done(s);
   const today = dayKey(now);
+  if (day && day !== today) {
+    if (!t.habit || !t.recurrence || !canBackfill(t, day, today) || t.completions.includes(day)) return done(s);
+    const completions = [...t.completions, day].sort();
+    const done1 = new Set(completions);
+    const streakThen = streakAfter(done1, t.recurrence, t.anchor ?? day, day);
+    const streak = streakAfter(done1, t.recurrence, t.anchor ?? today, today);
+    const stat = taskStat(s, t);
+    const xp = taskXp(t.size, { streak: streakThen });
+    const moments: Moment[] = [{ type: 'taskCompleted', xp, stat, taskId: id }];
+    if ([7, 30, 100].includes(streak) && streak !== t.streak) moments.push({ type: 'streakMilestone', taskId: id, streak });
+    return settle(s, { ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, completions, streak } : x)), ledger: [...s.ledger, entry('habit', stat, xp, true, `habit:${id}:${day}`, iso(now))] }, now, moments);
+  }
   const stat = taskStat(s, t);
   const moments: Moment[] = [];
   let next: AppState;
@@ -150,15 +167,16 @@ export function completeTask(s: AppState, id: string, now: Date): Result {
   return settle(s, next, now, moments);
 }
 
-export function uncompleteTask(s: AppState, id: string, now: Date): Result {
+export function uncompleteTask(s: AppState, id: string, now: Date, day?: string): Result {
   const t = s.tasks.find((x) => x.id === id);
   if (!t) return done(s);
   const today = dayKey(now);
   if (t.habit && t.recurrence) {
-    if (!t.completions.includes(today)) return done(s);
-    const completions = t.completions.filter((d) => d !== today);
+    const d = day ?? today;
+    if (!t.completions.includes(d) || (d !== today && !canBackfill(t, d, today))) return done(s);
+    const completions = t.completions.filter((x) => x !== d);
     const streak = streakAfter(new Set(completions), t.recurrence, t.anchor ?? today, today);
-    return done({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, completions, streak } : x)), ledger: reverse(reverse(s.ledger, `habit:${id}:${today}`, iso(now)), `combo:habit:${id}:${today}`, iso(now)) });
+    return done({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, completions, streak } : x)), ledger: reverse(reverse(s.ledger, `habit:${id}:${d}`, iso(now)), `combo:habit:${id}:${d}`, iso(now)) });
   }
   if (!t.doneAt) return done(s);
   let tasks = s.tasks.map((x) => (x.id === id ? { ...x, doneAt: undefined, spawnedId: undefined } : x));

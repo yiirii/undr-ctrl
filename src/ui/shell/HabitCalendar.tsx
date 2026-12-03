@@ -1,9 +1,11 @@
 // A month calendar for one habit, with streak stats. Lives at the top of the habit's detail panel.
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useRef, useState } from 'react';
-import { useStore } from '../../store/store';
+import { useStore, actUndoable } from '../../store/store';
+import { completeTask, uncompleteTask, BACKFILL_DAYS } from '../../store/logic';
+import { sfx } from '../sound/synth';
 import { habitMonth, habitStats, type DayState } from '../../core/habitCalendar';
-import { addMonths, dayKey, dayOfMonth, monthKey, monthName, WEEKDAYS } from '../../core/dates';
+import { addDays, addMonths, dayKey, dayOfMonth, monthKey, monthName, WEEKDAYS } from '../../core/dates';
 import type { Task } from '../../core/types';
 import { Icon } from '../shapes/icons';
 import { haptic } from '../motion/juice';
@@ -59,7 +61,14 @@ export function HabitCalendar({ t, color }: { t: Task; color: string }) {
         </AnimatePresence>
       </div>
       <div className="hcal-note">
-        {pickedDay ? <><b>{new Date(pickedDay.day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</b> · {LABEL[pickedDay.state]}</> : <span className="muted">Tap a day to see it</span>}
+        {pickedDay && pickedDay.day < today && pickedDay.day >= addDays(today, -BACKFILL_DAYS) && pickedDay.day >= anchor ? (
+          <span className="hcal-fill">
+            <span><b>{new Date(pickedDay.day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</b> · {pickedDay.state === 'done' ? 'Done' : 'Not logged'}</span>
+            {pickedDay.state === 'done'
+              ? <button className="btn sm ghost" onClick={() => { actUndoable('Unmarked a day', uncompleteTask, t.id, new Date(), pickedDay.day); haptic('light'); sfx.click(); }}>Undo</button>
+              : <button className="btn sm primary" onClick={() => { actUndoable('Marked a past day done', completeTask, t.id, new Date(), pickedDay.day); haptic('success'); sfx.streak(st.current + 1); }}><Icon name="check" size={14} />Mark done</button>}
+          </span>
+        ) : pickedDay ? <><b>{new Date(pickedDay.day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</b> · {LABEL[pickedDay.state]}</> : <span className="muted">Tap a day to see it · fill in one you forgot (last {BACKFILL_DAYS} days)</span>}
       </div>
     </div>
   );

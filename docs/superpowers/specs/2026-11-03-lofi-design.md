@@ -964,3 +964,10 @@ Kept, because they're motion and feel rather than shine: the keycap press (butto
 - The calendar sits flat in the panel, with no card around it.
 
 **Test fix:** the demo data now marks last month's recap as seen, so the recap no longer covers the screen in tests during the first days of a month.
+
+## Rev 27: Fill in a forgotten habit day (2026-12-03, version 1.8.1)
+
+Chloe asked for this: logging a habit after the day has passed, up to 7 days back, for the same XP.
+- `completeTask(s, id, now, day?)` and `uncompleteTask(s, id, now, day?)` take an optional day for habits. A past day is allowed only within the last 7 days (`BACKFILL_DAYS`), never in the future, never before the habit started, and never twice.
+- The XP is what that day would have earned: size × the streak multiplier as of that day, under ledger ref `habit:<id>:<day>`. Back-filling gives no combo. Undo reverses exactly that day's entry. The current streak is recalculated, so filling a gap mends it, and a 7/30/100 milestone moment plays if the new streak lands on one.
+- **UI:** in a habit's calendar, tap a day in the last 7 days to get "Mark done" or "Undo" next to its date. Both can be undone from the toast. The calendar hint says you can fill in days you forgot.

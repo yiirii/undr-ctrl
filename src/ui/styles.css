@@ -951,3 +951,6 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .45; }
 }
 .sheet .w-input + .muted { margin-top: -6px; }
 .sheet > .row:last-child > .btn.lg:only-child { flex: 1; }
+.hcal-fill { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.hcal-fill .btn { height: 30px; }
+.hcal-note:has(.hcal-fill) { min-height: 34px; }

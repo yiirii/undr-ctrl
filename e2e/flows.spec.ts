@@ -569,6 +569,26 @@ test('weight: first weigh-in from empty, set a goal, then the trend, pace and hi
   await expect(page.locator('.w-big')).toContainText('80.4');
 });
 
+test('habit back-fill: a forgotten day this week can be marked done from the calendar, mending the streak, and undone', async ({ page }) => {
+  await open(page, 'reset=1&seed=demo&view=habits');
+  const info = await page.evaluate(() => {
+    const st = (window as any).__lofi.getState(); st.setUI({ recapMonth: null });
+    const t = st.s.tasks.find((x: any) => x.habit && x.recurrence?.kind === 'daily');
+    const d = new Date(); d.setDate(d.getDate() - 2); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    st.patch((s: any) => ({ ...s, tasks: s.tasks.map((x: any) => (x.id === t.id ? { ...x, completions: x.completions.filter((c: string) => c !== k) } : x)) }));
+    return { id: t.id, title: t.title, k };
+  });
+  await page.locator('.habit-card', { hasText: info.title }).first().click();
+  if (Number(info.k.slice(8)) > new Date().getDate()) await page.click('.hcal button[aria-label="Previous month"]');
+  await page.click(`.hcal-day[aria-label^="${info.k}"]`);
+  await page.click('.hcal-fill .btn:has-text("Mark done")');
+  const has = () => page.evaluate((a) => (window as any).__lofi.getState().s.tasks.find((x: any) => x.id === a.id).completions.includes(a.k), info);
+  expect(await has()).toBe(true);
+  await expect(page.locator(`.hcal-day[aria-label^="${info.k}"]`)).toHaveClass(/done/);
+  await page.click('.hcal-fill .btn:has-text("Undo")');
+  expect(await has()).toBe(false);
+});
+
 test('custom dropdowns: pick with the mouse, the keyboard, and close with Esc without closing the panel', async ({ page }) => {
   await open(page, 'reset=1&seed=demo&view=myday');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');

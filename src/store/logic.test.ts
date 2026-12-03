@@ -232,3 +232,44 @@ describe('weight', () => {
     expect(L.setWeightGoal(s, null).state.weight.goal).toBeUndefined();
   });
 });
+
+describe('back-filling a habit', () => {
+  const setup = () => {
+    let s = fresh();
+    s = L.addTask(s, { title: 'Gym', listId: 'fitness', habit: true, recurrence: { kind: 'daily' }, anchor: '2026-10-20' }, NOW).state;
+    return { s, id: s.tasks.find((t) => t.title === 'Gym')!.id };
+  };
+  const xp = (s: AppState) => deriveProgress(s.ledger).statXp.str;
+  test('a forgotten day within the last 7 days can be marked done, with the XP it would have earned, and it mends the streak', () => {
+    let { s, id } = setup();
+    s = L.completeTask(s, id, new Date(2026, 10, 1, 9)).state; // Sun 1
+    s = L.completeTask(s, id, NOW).state; // Tue 3 (Mon 2 forgotten)
+    expect(s.tasks.find((t) => t.id === id)!.streak).toBe(1);
+    const x0 = xp(s);
+    const r = L.completeTask(s, id, NOW, '2026-11-02');
+    const t = r.state.tasks.find((x) => x.id === id)!;
+    expect(t.completions).toContain('2026-11-02');
+    expect(t.streak).toBe(3);
+    // the same XP as ticking it that day: Normal 20 x streak 2 on that day = 20 * 1.2 = 24
+    expect(xp(r.state) - x0).toBe(24);
+    expect(r.state.ledger.some((e) => e.ref === `habit:${id}:2026-11-02`)).toBe(true);
+  });
+  test('undoing a past day takes back exactly that day\'s XP', () => {
+    let { s, id } = setup();
+    const x0 = xp(s);
+    s = L.completeTask(s, id, NOW, '2026-10-30').state;
+    s = L.uncompleteTask(s, id, NOW, '2026-10-30').state;
+    expect(s.tasks.find((t) => t.id === id)!.completions).not.toContain('2026-10-30');
+    expect(xp(s)).toBe(x0);
+  });
+  test('only the last 7 days, never the future, never before the habit started, never twice', () => {
+    const { s, id } = setup();
+    expect(L.completeTask(s, id, NOW, '2026-10-26').state).toBe(s); // 8 days ago
+    expect(L.completeTask(s, id, NOW, '2026-11-04').state).toBe(s); // tomorrow
+    const late = L.addTask(s, { title: 'Read', listId: 'uni', habit: true, recurrence: { kind: 'daily' }, anchor: '2026-11-02' }, NOW).state;
+    const rid = late.tasks.find((t) => t.title === 'Read')!.id;
+    expect(L.completeTask(late, rid, NOW, '2026-11-01').state).toBe(late);
+    const once = L.completeTask(s, id, NOW, '2026-10-31').state;
+    expect(L.completeTask(once, id, NOW, '2026-10-31').state).toBe(once);
+  });
+});
